@@ -210,10 +210,11 @@
           </p>
           <div class="tags"><span>F1 aerodynamics</span><span>Mentorship</span><span>Scholarship</span></div>
         </div>
-        <!-- Small in the card, full size in a dialog. Without JS the button
-             has nothing to open, so it is a plain link to the full image. -->
+        <!-- Small in the card, full size in the lightbox site.js builds.
+             Without JS it is a plain link to the full image. -->
         <a class="cert-thumb" href="assets/images/rd-certificate.webp"
-           data-lightbox="#certDialog" aria-label="View certificate">
+           data-lightbox aria-label="View certificate"
+           data-alt="Certificate of completion from Racetrack Dynamics for The Complete Guide to Aerodynamics in F1, awarded to Mathias Potter, 12 and 13 September 2026">
           <img src="assets/images/rd-certificate-thumb.webp" width="720" height="514"
                alt="Racetrack Dynamics certificate of completion" loading="lazy">
           <span class="cert-zoom" aria-hidden="true">
@@ -249,8 +250,8 @@
         <h3 class="paper-title">MotoGP Cornering Aerodynamics</h3>
         <p class="paper-meta">Final-year Group Design Project · Self-proposed · 2026–27</p>
         <p class="paper-lead">
-          Motorcycle aerodynamics at 45–60° lean, the regime where a bike spends a large portion of its
-          lap time and one largely absent from open literature. I proposed the project,
+          Motorcycle aerodynamics at lean, on a 1:2.1 scale model that leans to 60°, the regime where
+          a bike spends a large portion of its lap time. I proposed the project,
           secured approval for 2026/27, and lead the six-person team delivering it.
         </p>
         <div class="tags">
@@ -264,7 +265,7 @@
         </div>
       </div>
       <div class="paper-thumb">
-        <img src="assets/images/gdp-model.webp" alt="CAD of the 50%-scale MotoGP wind tunnel model with rider"
+        <img src="assets/images/gdp-model.webp" alt="CAD of the 1:2.1 scale MotoGP wind tunnel model with rider"
              loading="lazy" onerror="this.parentElement.remove()">
       </div>
     </article>
@@ -544,16 +545,6 @@
 </aside>
 
 
-<!-- Certificate, full size. Styled after the shadcn Dialog: dimmed and
-     blurred overlay, bordered panel, close button top right. Native <dialog>
-     gives focus trapping and Escape for free. -->
-<dialog class="lightbox" id="certDialog" aria-label="Racetrack Dynamics certificate">
-  <button class="lightbox-close" type="button" aria-label="Close" data-lightbox-close>
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-  </button>
-  <img src="assets/images/rd-certificate.webp" width="2800" height="2000" loading="lazy"
-       alt="Certificate of completion from Racetrack Dynamics for The Complete Guide to Aerodynamics in F1, awarded to Mathias Potter, 12 and 13 September 2026">
-</dialog>
 
 
 <script src="circuit3d.js"></script>

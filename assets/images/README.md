@@ -32,7 +32,7 @@ those two larger is the single biggest visual win available.
 ### MotoGP Cornering Aerodynamics
 | File | Status | What it is |
 | --- | --- | --- |
-| `gdp-model.webp` | present, low-res | The 50%-scale model, straight and upright |
+| `gdp-model.webp` | present, low-res | The 1:2.1 scale model, straight and upright |
 | `gdp-model-2.webp` | present, low-res | The same model at lean, on the rig |
 
 ### Retroreflective PIV

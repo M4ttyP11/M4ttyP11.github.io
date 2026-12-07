@@ -89,12 +89,19 @@ img { max-width: 100%; display: block; }
 
 .container { width: var(--container); margin-inline: auto; }
 
+/* Parked above the top edge rather than thrown off to the side, so on focus
+   it drops into view instead of appearing from nowhere. Fixed, so it is in
+   view wherever the page is scrolled when Tab reaches it. */
 .skip {
-  position: absolute; left: -9999px;
+  position: fixed; left: 1rem; top: 1rem;
   background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
   padding: .75rem 1rem; border-radius: var(--radius-sm); z-index: 100;
+  font-size: .9rem; font-weight: 500; text-decoration: none;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(calc(-100% - 1.5rem));
+  transition: transform .35s var(--ease-spring);
 }
-.skip:focus { left: 1rem; top: 1rem; }
+.skip:focus { transform: none; }
 
 :focus-visible {
   outline: 2px solid hsl(var(--accent));
@@ -209,9 +216,15 @@ blockquote {
 
 /* The burger only exists below the breakpoint; above it the links are inline. */
 .nav-toggle { display: none; }
-.nav-toggle .close { display: none; }
-.nav[data-open="true"] .nav-toggle .burger { display: none; }
-.nav[data-open="true"] .nav-toggle .close  { display: block; }
+/* Burger and cross share the cell and turn past each other, the way the sun
+   and moon do in the theme switch, instead of one blinking into the other. */
+.nav-toggle .burger,
+.nav-toggle .close {
+  transition: opacity .25s var(--ease-out), transform .5s var(--ease-spring);
+}
+.nav-toggle .close { opacity: 0; transform: rotate(-90deg) scale(.5); }
+.nav[data-open="true"] .nav-toggle .burger { opacity: 0; transform: rotate(90deg) scale(.5); }
+.nav[data-open="true"] .nav-toggle .close  { opacity: 1; transform: none; }
 
 @media (max-width: 720px) {
   .nav-toggle { display: grid; margin-left: auto; }
@@ -235,10 +248,22 @@ blockquote {
   .nav-links a {
     padding: .7rem calc((100vw - var(--container)) / 2);
     font-size: .95rem;
+    opacity: 0;
+    translate: 0 -4px;
+    transition: color .15s, opacity .2s var(--ease-out), translate .35s var(--ease-out);
   }
   .nav[data-open="true"] .nav-links {
     visibility: visible; opacity: 1; transform: none;
+    transition: opacity .22s var(--ease-out), transform .35s var(--ease-out), visibility 0s;
   }
+  /* The rows follow the panel down one after another. Closing takes them
+     all at once, since a menu on its way out should not linger. */
+  .nav[data-open="true"] .nav-links a { opacity: 1; translate: none; }
+  .nav[data-open="true"] .nav-links a:nth-child(2) { transition-delay: 0s, .03s, .03s; }
+  .nav[data-open="true"] .nav-links a:nth-child(3) { transition-delay: 0s, .06s, .06s; }
+  .nav[data-open="true"] .nav-links a:nth-child(4) { transition-delay: 0s, .09s, .09s; }
+  .nav[data-open="true"] .nav-links a:nth-child(5) { transition-delay: 0s, .12s, .12s; }
+  .nav-links a:active { background: hsl(var(--muted)); }
   /* The bar needs its own surface once a panel is attached to it, or the
      panel floats over the hero with a transparent strip above it. */
   .nav[data-open="true"] {
@@ -1383,15 +1408,17 @@ html.theme-anim .theme-toggle .moon {
   color: hsl(var(--muted-foreground));
   text-decoration: none;
   margin-bottom: 1.75rem;
-  transition: background .2s, border-color .2s, color .2s;
+  transition: background .2s var(--ease-out), border-color .2s var(--ease-out),
+              color .2s var(--ease-out), transform .3s var(--ease-spring);
 }
 .proj-back:hover {
   background: hsl(var(--muted));
   border-color: hsl(var(--ring));
   color: hsl(var(--foreground));
 }
-.proj-back svg { flex-shrink: 0; transition: transform .2s ease; }
-.proj-back:hover svg { transform: translateX(-2px); }
+.proj-back:active { transform: scale(.96); transition-duration: .09s; transition-timing-function: var(--ease-press); }
+.proj-back svg { flex-shrink: 0; transition: transform .3s var(--ease-spring); }
+.proj-back:hover svg { transform: translateX(-3px); }
 
 .proj-title {
   font-size: clamp(2.1rem, 5.2vw, 3.6rem);
@@ -1484,6 +1511,241 @@ html.theme-anim .theme-toggle .moon {
   color: hsl(var(--foreground));
   margin-bottom: .5rem;
 }
+
+.prose > p.note { font-size: .86rem; }
+.prose > p.note strong { color: hsl(var(--foreground)); font-weight: 600; }
+
+.figure-grid > figure { margin: 0; align-self: start; }
+
+/* A portrait photo at its own size rather than blown up to the wide column. */
+.prose > .figure.is-narrow { grid-column: 2; width: min(460px, 100%); margin-inline: 0; }
+.figure.is-narrow img { border: 0; background: none; }
+/* Photographs side by side, sized by the shape of each shot (3:4 and 4:3) so
+   both rows come out the same height with no letterbox. The image is the
+   rounded box, with no frame or fill around it. */
+.figure-grid.is-photos { grid-template-columns: 9fr 16fr; align-items: start; }
+.figure-grid.is-photos img {
+  aspect-ratio: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+@media (max-width: 720px) {
+  .figure-grid.is-photos { grid-template-columns: 1fr; }
+}
+
+/* --- role list ----------------------------------------------------------
+   Who did what. A label column and a line of text per row, the same hairline
+   rhythm as the timeline but tighter. `.is-team` drops the size a step for
+   the list of teammates under it.
+   ---------------------------------------------------------------------- */
+
+.role-list { margin: 0 0 1.5rem; }
+.role-list > div {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 1.25rem;
+  padding: .9rem 0;
+  border-top: 1px solid hsl(var(--border));
+}
+.role-list > div:first-child { border-top: 0; padding-top: 0; }
+.role-list dt {
+  font-size: .82rem; font-weight: 600;
+  color: hsl(var(--foreground));
+  padding-top: .1rem;
+}
+.role-list dd { margin: 0; font-size: .93rem; color: hsl(var(--muted-foreground)); }
+.role-list.is-team > div { padding: .6rem 0; }
+.role-list.is-team dt { font-weight: 500; }
+.role-list.is-team dd { font-size: .88rem; }
+
+@media (max-width: 720px) {
+  .role-list > div { grid-template-columns: 1fr; gap: .25rem; }
+}
+
+/* --- compact timeline ---------------------------------------------------
+   A dated list inside a project write-up. Items still to come are marked
+   with a hollow dot and muted text, so plans never read as results.
+   ---------------------------------------------------------------------- */
+
+.timeline.is-compact { margin: 0 0 1rem; }
+.timeline.is-compact li {
+  grid-template-columns: 7.5rem 1fr;
+  gap: 1.25rem;
+  padding: .7rem 0;
+}
+.timeline.is-compact li:first-child { padding-top: 0; }
+.timeline.is-compact p { font-size: .93rem; color: hsl(var(--foreground)); }
+.timeline.is-compact .tl-when { padding-top: .1rem; }
+.timeline.is-compact li.is-next p { color: hsl(var(--muted-foreground)); }
+.timeline.is-compact li.is-next .tl-when::before {
+  content: "Next ";
+  color: hsl(var(--accent));
+}
+@media (max-width: 720px) {
+  .timeline.is-compact li { grid-template-columns: 1fr; gap: .2rem; }
+}
+
+/* --- data table --------------------------------------------------------- */
+
+.table-wrap { overflow-x: auto; margin: 1.75rem 0; }
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+}
+.data-table caption {
+  caption-side: bottom;
+  text-align: left;
+  margin-top: .9rem; font-size: .85rem;
+  color: hsl(var(--muted-foreground));
+}
+.data-table th,
+.data-table td {
+  padding: .55rem .75rem;
+  border-bottom: 1px solid hsl(var(--border));
+  text-align: left;
+}
+.data-table thead th {
+  font-size: .7rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .12em;
+  color: hsl(var(--muted-foreground));
+}
+.data-table tbody th { font-weight: 500; color: hsl(var(--foreground)); }
+.data-table td {
+  font-family: var(--mono); font-size: .82rem;
+  color: hsl(var(--muted-foreground));
+}
+.data-table th:first-child, .data-table td:first-child { padding-left: 0; }
+
+/* --- comparison bars ----------------------------------------------------
+   Two magnitudes on one linear scale, for the case where the ratio is the
+   point. Bar width comes from --w on each bar.
+   ---------------------------------------------------------------------- */
+
+.compare {
+  display: grid; gap: .7rem;
+  margin: 1.75rem 0;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background: hsl(var(--card));
+}
+.compare-row {
+  display: grid;
+  grid-template-columns: 11rem 1fr 4.5rem;
+  align-items: center;
+  gap: 1rem;
+}
+.compare-label { font-size: .84rem; color: hsl(var(--muted-foreground)); }
+.compare-track {
+  height: 10px; border-radius: 999px;
+  background: hsl(var(--muted));
+  overflow: hidden;
+}
+.compare-bar {
+  display: block; height: 100%;
+  width: var(--w);
+  min-width: 4px;
+  border-radius: inherit;
+  background: hsl(var(--accent));
+}
+.compare-bar.is-hot { background: hsl(var(--kerb)); }
+.compare-val {
+  font-family: var(--mono); font-size: .84rem;
+  color: hsl(var(--foreground));
+  text-align: right;
+}
+@media (max-width: 560px) {
+  .compare-row { grid-template-columns: 1fr auto; gap: .35rem .75rem; }
+  .compare-track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* --- scatter chart ------------------------------------------------------
+   Built by site.js from the JSON in the figure. Without JS the static plot
+   image stays in place. Points take their colour from where the load hung:
+   forward of the balance centre, near it, or behind it.
+   ---------------------------------------------------------------------- */
+
+.chart-plot {
+  position: relative;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background: hsl(var(--card));
+  padding: 1rem 1rem .5rem;
+}
+.chart-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-grid line { stroke: hsl(var(--border)); stroke-width: 1; }
+.chart-zero { stroke: hsl(var(--ring)); stroke-width: 1; }
+.chart-axis text,
+.chart-title {
+  font-family: var(--mono); font-size: 11px;
+  fill: hsl(var(--muted-foreground));
+}
+.chart-title { font-family: var(--font); font-size: 12px; }
+.chart-fit { stroke: hsl(var(--foreground) / .55); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.chart-fit-label {
+  font-family: var(--mono); font-size: 11px; fill: hsl(var(--foreground));
+  paint-order: stroke; stroke: hsl(var(--card)); stroke-width: 4px; stroke-linejoin: round;
+}
+
+.chart-pt { cursor: pointer; outline: none; }
+.chart-pt circle {
+  stroke: hsl(var(--card)); stroke-width: 1.5;
+  transition: r .3s var(--ease-spring), stroke .2s var(--ease-out);
+}
+.chart-pt.is-pinned circle:not(.chart-hit) { r: 8; stroke: hsl(var(--foreground)); }
+.chart-pt.is-front circle { fill: hsl(var(--accent)); }
+.chart-pt.is-centre circle { fill: hsl(var(--muted-foreground)); }
+.chart-pt.is-rear circle { fill: hsl(var(--kerb)); }
+/* The wide ring each point carries for a finger. After the fills above, so
+   it stays invisible whichever group the point is in. */
+.chart-pt circle.chart-hit { fill: transparent; stroke: none; }
+.chart-pt:hover circle:not(.chart-hit),
+.chart-pt:focus-visible circle:not(.chart-hit) { r: 8; stroke: hsl(var(--foreground)); }
+
+.prose .chart-legend {
+  display: flex; flex-wrap: wrap; gap: .4rem 1.1rem;
+  margin: .9rem 0 0; padding: 0; list-style: none;
+}
+.prose .chart-legend li {
+  display: flex; align-items: center; gap: .45rem;
+  margin: 0; padding: 0;
+  font-size: .8rem; color: hsl(var(--muted-foreground));
+}
+.prose .chart-legend li::before { display: none; }
+.chart-legend i { width: 9px; height: 9px; border-radius: 50%; }
+.chart-legend .is-front i { background: hsl(var(--accent)); }
+.chart-legend .is-centre i { background: hsl(var(--muted-foreground)); }
+.chart-legend .is-rear i { background: hsl(var(--kerb)); }
+
+.chart-tip {
+  position: absolute; z-index: 2;
+  pointer-events: none;
+  min-width: 11rem;
+  padding: .55rem .7rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-sm);
+  background: hsl(var(--background));
+  box-shadow: var(--shadow-lg);
+  font-size: .78rem; line-height: 1.45;
+  color: hsl(var(--muted-foreground));
+  /* Rises a few pixels into place from just under its point, and between
+     points it glides rather than blinking out and back. The glide is only
+     on while it is already up, so a first show does not slide in from
+     wherever the last one was. */
+  transform: translate(-50%, calc(-100% - 6px)) scale(.96);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  transition: opacity .16s var(--ease-out), transform .3s var(--ease-spring);
+}
+.chart-tip.is-on { opacity: 1; transform: translate(-50%, calc(-100% - 12px)); }
+.chart-tip.is-moving { transition: opacity .16s var(--ease-out), transform .3s var(--ease-spring), left .28s var(--ease-out), top .28s var(--ease-out); }
+/* Below the point, for a point too near the top of the plot to clear it. */
+.chart-tip.is-below { transform: translate(-50%, 6px) scale(.96); transform-origin: 50% 0; }
+.chart-tip.is-below.is-on { transform: translate(-50%, 14px); }
+.chart-tip b { display: block; color: hsl(var(--foreground)); font-weight: 600; margin-bottom: .15rem; }
+.chart-tip span { font-family: var(--mono); }
 
 /* --- tools band ---------------------------------------------------------
    One row of method and tool tags under the hero. The facts grid that sat
@@ -1689,6 +1951,33 @@ a.card:hover .card-more svg { transform: translateX(3px); }
   color: hsl(var(--muted-foreground));
 }
 
+/* Opens the slide on show in the lightbox. Top left, clear of the counter
+   and the arrows, in the same frosted pill as the counter. */
+.carousel-expand {
+  position: absolute; top: .7rem; left: .7rem;
+  z-index: 2;
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  padding: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-sm);
+  background: hsl(var(--background) / .72);
+  backdrop-filter: blur(10px);
+  color: hsl(var(--foreground));
+  cursor: pointer;
+  opacity: .85;
+  transition: opacity .2s var(--ease-out), background .2s var(--ease-out),
+              border-color .2s var(--ease-out), transform .3s var(--ease-spring);
+}
+.carousel-expand:hover { opacity: 1; background: hsl(var(--background)); border-color: hsl(var(--ring)); transform: scale(1.08); }
+.carousel-expand:active { transform: scale(.94); transition-duration: .09s; }
+.carousel-expand svg { transition: transform .35s var(--ease-spring); }
+.carousel-expand:hover svg { transform: scale(1.12); }
+.carousel-expand:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; opacity: 1; }
+.carousel.is-ready .carousel-photo { cursor: zoom-in; }
+.carousel.is-dragging .carousel-photo { cursor: grabbing; }
+.carousel.is-empty .carousel-expand { display: none; }
+
 .carousel-foot {
   display: flex; align-items: baseline; gap: 1.5rem;
   margin-top: 1rem;
@@ -1709,11 +1998,19 @@ a.card:hover .card-more svg { transform: translateX(3px); }
    difference between two grey circles. */
 .carousel-dots { display: flex; gap: .35rem; flex-shrink: 0; padding-top: .4rem; }
 .carousel-dot {
+  position: relative;
   width: 18px; height: 5px; padding: 0;
   border: 0; border-radius: 999px;
   background: hsl(var(--border));
   cursor: pointer;
   transition: background .25s var(--carousel-ease), width .25s var(--carousel-ease);
+}
+/* A 5px pill is a target only a mouse can hit. The hit area runs well past
+   it, top and bottom and into the gaps either side, without the pill itself
+   growing. */
+.carousel-dot::before {
+  content: "";
+  position: absolute; inset: -12px -3px;
 }
 .carousel-dot:hover { background: hsl(var(--ring)); }
 .carousel-dot:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; }
@@ -1948,6 +2245,8 @@ a.card:hover .card-more svg { transform: translateX(3px); }
 }
 
 .circuit-next:hover { border-color: hsl(var(--accent) / .6); }
+.circuit-next { transition: border-color .2s ease, color .2s ease, scale .3s var(--ease-spring); }
+.circuit-next:active { scale: .95; transition-duration: .09s; }
 .circuit-next:hover .circuit-next-v { color: hsl(var(--accent)); }
 
 /* The strip is only 114px wide from 1280px up to 1480px, where the gutter is
@@ -1999,9 +2298,9 @@ a.card:hover .card-more svg { transform: translateX(3px); }
 @media (prefers-reduced-motion: reduce) { .circuit { display: none; } }
 
 /* ------------------------------ LIGHTBOX --------------------------------
-   A card that carries a small image, and a dialog that shows it full size.
-   Modelled on the shadcn Dialog: dark blurred overlay, a bordered panel that
-   fades and scales up from 95%, and a close button in the corner.
+   A card that carries a small image, and the viewer every image on the site
+   opens in. The viewer follows the shadcn Dialog: a blurred overlay, an
+   obvious close control, and a soft open and close rather than a cut.
    ------------------------------------------------------------------------ */
 
 .card-with-cert {
@@ -2019,7 +2318,7 @@ a.card:hover .card-more svg { transform: translateX(3px); }
   border-radius: var(--radius-sm);
   overflow: hidden;
   cursor: zoom-in;
-  transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+  transition: border-color .25s var(--ease-out), transform .35s var(--ease-spring), box-shadow .35s var(--ease-out);
 }
 .cert-thumb img { display: block; width: 100%; height: auto; }
 .cert-thumb:hover,
@@ -2038,6 +2337,7 @@ a.card:hover .card-more svg { transform: translateX(3px); }
   opacity: 0;
   transition: opacity .2s ease;
 }
+.cert-thumb:active { transform: scale(.98); transition-duration: .1s; transition-timing-function: var(--ease-press); }
 .cert-thumb:hover .cert-zoom,
 .cert-thumb:focus-visible .cert-zoom { opacity: 1; }
 
@@ -2046,50 +2346,187 @@ a.card:hover .card-more svg { transform: translateX(3px); }
   .cert-thumb { max-width: 320px; }
 }
 
-.lightbox {
-  width: min(1100px, calc(100vw - 2rem));
+/* The viewer itself, built by site.js. Not a panel in the middle of the
+   page but the whole window: a frosted scrim in the page's own colours, the
+   image on a stage that fills what is left, a bar with the counter and the
+   close button across the top, arrows either side when the image is one of
+   a set, and the caption underneath. The native ::backdrop is left clear and
+   the scrim is a real element, so it can be faded both ways and follow a
+   finger on a swipe down, which a backdrop cannot. */
+.lb {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  max-width: none; max-height: none;
+  margin: 0; padding: 0;
+  border: 0;
+  background: transparent;
+  color: hsl(var(--foreground));
+  overflow: hidden;
+  display: none;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  /* Zero floor, or the image's own width sets the column and the stage
+     runs off the side of the window. */
+  grid-template-columns: minmax(0, 1fr);
+  overscroll-behavior: contain;
+}
+.lb[open] { display: grid; }
+.lb::backdrop { background: transparent; }
+/* Held invisible until the image can be measured, so the first frame is the
+   start of the flight and not the end of it. */
+.lb.is-pending > * { opacity: 0; }
+
+.lb-scrim {
+  position: fixed; inset: 0;
+  background: hsl(var(--background) / .88);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+          backdrop-filter: blur(14px) saturate(140%);
+}
+
+.lb-bar {
+  grid-row: 1;
+  position: relative; z-index: 2;
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: .5rem;
+  padding: .9rem 1rem .6rem;
+}
+.lb-count {
+  margin-right: auto;
+  font-family: var(--mono); font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--muted-foreground));
+}
+
+.lb-stage {
+  grid-row: 2;
+  position: relative; z-index: 1;
+  display: flex;
+  padding: .25rem 1.25rem;
+  /* Visible, so the opening flight is not cut off at the stage edge while
+     the image is still out where it sat on the page. */
+  overflow: visible;
+  /* One finger is the viewer's, for swipes; two are still the browser's. */
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lb.is-set .lb-stage { padding-inline: 4.5rem; }
+.lb.is-zoomed .lb-stage {
+  overflow: auto;
+  touch-action: pan-x pan-y pinch-zoom;
+  scrollbar-width: none;
+  cursor: grab;
+}
+.lb.is-zoomed.is-dragging .lb-stage { cursor: grabbing; }
+.lb-stage::-webkit-scrollbar { display: none; }
+
+/* Auto margins centre it, and unlike centring on the container they give
+   way to the start edge once the image is larger, so a zoomed image can be
+   scrolled to every side instead of being cut off on two of them. */
+.lb-img {
+  margin: auto;
+  flex: none;
   max-width: none;
-  max-height: calc(100vh - 2rem);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-sm);
+  /* A drop shadow rather than a box shadow, so a photo with transparent
+     corners casts the shape of the photo and not of its box. The fill and
+     border colour are copied off the image on the page by site.js. */
+  filter: drop-shadow(0 24px 36px hsl(240 10% 4% / .22));
+  transform-origin: 0 0;
+  -webkit-user-drag: none;
+}
+.lb.can-zoom .lb-img { cursor: zoom-in; }
+.lb.is-zoomed .lb-img { cursor: inherit; border-radius: 0; }
+
+.lb-cap {
+  grid-row: 3;
+  position: relative; z-index: 2;
+  width: min(72ch, 100%);
+  margin: 0 auto;
+  padding: .7rem 1.25rem 1.2rem;
+  font-size: .88rem; line-height: 1.55;
+  text-align: center;
+  color: hsl(var(--muted-foreground));
+}
+.lb-cap[hidden] { display: block; visibility: hidden; padding-block: .4rem; }
+
+/* Every control in the viewer is the same 38px square as the theme switch,
+   on a card surface so it holds up over any image. */
+.lb-btn {
+  display: grid; place-items: center;
+  width: 38px; height: 38px;
   padding: 0;
   border: 1px solid hsl(var(--border));
-  border-radius: var(--radius);
-  background: hsl(var(--card));
-  box-shadow: 0 25px 50px -12px hsl(0 0% 0% / .5);
-  overflow: hidden;
-}
-.lightbox img {
-  display: block;
-  width: 100%; height: auto;
-  max-height: calc(100vh - 2rem);
-  object-fit: contain;
-}
-.lightbox::backdrop {
-  background: hsl(0 0% 0% / .8);
-  backdrop-filter: blur(4px);
-}
-.lightbox[open] { animation: lightbox-in .2s ease-out; }
-.lightbox[open]::backdrop { animation: lightbox-fade .2s ease-out; }
-@keyframes lightbox-in { from { opacity: 0; transform: scale(.95); } }
-@keyframes lightbox-fade { from { opacity: 0; } }
-
-.lightbox-close {
-  position: absolute; top: .75rem; right: .75rem;
-  display: grid; place-items: center;
-  width: 34px; height: 34px;
-  border: 1px solid hsl(0 0% 100% / .2);
   border-radius: var(--radius-sm);
-  background: hsl(0 0% 0% / .55);
-  color: #fff;
+  background: hsl(var(--card) / .9);
+  -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
+  color: hsl(var(--foreground));
   cursor: pointer;
-  opacity: .8;
-  transition: opacity .15s ease;
+  transition: background .2s var(--ease-out),
+              border-color .2s var(--ease-out),
+              opacity .2s var(--ease-out),
+              transform .3s var(--ease-spring);
 }
-.lightbox-close:hover { opacity: 1; }
-.lightbox-close:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.lb-btn:hover { background: hsl(var(--muted)); border-color: hsl(var(--ring)); transform: translateY(-1px); }
+.lb-btn:active { transform: scale(.92); transition-duration: .09s; transition-timing-function: var(--ease-press); }
+.lb-btn svg { transition: transform .35s var(--ease-spring); }
+/* The cross turns a quarter as the pointer reaches it: the one control that
+   should look like it is about to do something. */
+.lb-close:hover svg { transform: rotate(90deg); }
+.lb-zoom { display: none; }
+.lb.can-zoom .lb-zoom { display: grid; }
 
-@media (prefers-reduced-motion: reduce) {
-  .lightbox[open], .lightbox[open]::backdrop { animation: none; }
+.lb-nav {
+  position: fixed; top: 50%; z-index: 2;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  margin-top: -21px;
 }
+.lb-prev { left: 1rem; }
+.lb-next { right: 1rem; }
+.lb-prev:not([disabled]):hover svg { transform: translateX(-2px); }
+.lb-next:not([disabled]):hover svg { transform: translateX(2px); }
+.lb-nav[disabled] { opacity: .3; pointer-events: none; }
+.lb:not(.is-set) .lb-nav { display: none; }
+.lb.is-zoomed .lb-nav { opacity: 0; pointer-events: none; }
+
+@media (max-width: 640px) {
+  .lb-bar { padding: .75rem .75rem .5rem; }
+  .lb-stage, .lb.is-set .lb-stage { padding-inline: .75rem; }
+  /* No room either side on a phone, so the arrows sit low, over the foot of
+     the image, and a swipe is the main way through anyway. */
+  .lb-nav { top: auto; bottom: 4.5rem; margin-top: 0; width: 38px; height: 38px; }
+  .lb-prev { left: .75rem; }
+  .lb-next { right: .75rem; }
+  .lb-cap { padding: .6rem 1rem 1rem; font-size: .82rem; }
+}
+
+/* The page under the viewer stays where it was. The scrollbar is hidden site
+   wide, so taking it away moves nothing sideways. */
+html.lb-lock { overflow: hidden; }
+
+/* Figures that open in it. The image is the control, so it says so: a zoom
+   cursor, and a lift on hover. */
+img.is-zoomable,
+.figure a[data-lightbox] img {
+  cursor: zoom-in;
+  transition: transform .35s var(--ease-spring),
+              box-shadow .35s var(--ease-out),
+              border-color .25s var(--ease-out);
+}
+@media (hover: hover) {
+  img.is-zoomable:hover,
+  .figure a[data-lightbox]:hover img { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+}
+img.is-zoomable:active,
+.figure a[data-lightbox]:active img {
+  transform: scale(.99);
+  transition-duration: .1s;
+  transition-timing-function: var(--ease-press);
+}
+img.is-zoomable:focus-visible { border-radius: var(--radius); }
+.figure a[data-lightbox] { display: block; border-radius: var(--radius); }
 
 /* ==========================================================================
    CIRCUIT STRIP, 3D: the same circuit, seen from a helicopter
@@ -2241,6 +2678,7 @@ html[data-circuit="3d"] .circuit { display: none; }
   html[data-circuit="3d"] .section,
   html[data-circuit="3d"] .proj-hero,
   html[data-circuit="3d"] .proj-band,
+  html[data-circuit="3d"] .proj-body,
   html[data-circuit="3d"] .proj-next,
   html[data-circuit="3d"] footer { padding-right: var(--c3d-w); }
   html[data-circuit="3d"] {
@@ -2284,9 +2722,62 @@ html[data-circuit="3d"] .circuit { display: none; }
   letter-spacing: .02em;
   cursor: pointer;
   opacity: .75;
-  transition: background .15s, border-color .15s, opacity .15s;
+  overflow: hidden;
+  transition: background .2s var(--ease-out),
+              border-color .2s var(--ease-out),
+              opacity .2s var(--ease-out),
+              transform .3s var(--ease-spring);
 }
-.circuit-toggle:hover { background: hsl(var(--muted)); opacity: 1; }
+.circuit-toggle:hover { background: hsl(var(--muted)); opacity: 1; transform: translateY(-1px); }
+.circuit-toggle:active {
+  transform: scale(.9);
+  transition-duration: .09s;
+  transition-timing-function: var(--ease-press);
+}
+.circuit-toggle:focus-visible { opacity: 1; }
+
+/* The two labels share the cell. The one going rolls out and the one coming
+   rolls in, 2D always above and 3D always below, so flipping one way and
+   back reads as a drum turning and then turning back. */
+.circuit-toggle .ct-v {
+  grid-area: 1 / 1;
+  transition: opacity .25s var(--ease-out),
+              transform .5s var(--ease-spring),
+              filter .3s var(--ease-out);
+}
+.circuit-toggle[data-show="3d"] [data-v="2d"] { opacity: 0; transform: translateY(-110%) scale(.7); filter: blur(2px); }
+.circuit-toggle[data-show="2d"] [data-v="3d"] { opacity: 0; transform: translateY(110%) scale(.7); filter: blur(2px); }
+
+/* The handover between the two views, run by site.js inside a view
+   transition. Named only for the length of the switch, so the theme wipe,
+   which runs through the same API, never sees them. The old view goes soft
+   and small as the new one sharpens out of a slight overscale, while the box
+   between them morphs from one strip's size to the other's. The page itself
+   cross-fades fast underneath, and the button keeps its own label roll. */
+html.vt-circuit .circuit,
+html.vt-circuit .c3d { view-transition-name: circuit-strip; }
+html.vt-circuit .circuit-toggle { view-transition-name: circuit-toggle; }
+
+html.vt-circuit::view-transition-old(root) { animation: vt-fade-out .26s var(--ease-press) both; }
+html.vt-circuit::view-transition-new(root) { animation: vt-fade-in .26s var(--ease-press) both; }
+::view-transition-group(circuit-strip) {
+  animation-duration: .6s;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(circuit-strip) {
+  mix-blend-mode: normal;
+  animation: vt-strip-out .34s var(--ease-press) both;
+}
+::view-transition-new(circuit-strip) {
+  mix-blend-mode: normal;
+  animation: vt-strip-in .6s var(--ease-out) .06s both;
+}
+::view-transition-old(circuit-toggle) { display: none; }
+::view-transition-new(circuit-toggle) { animation: none; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-strip-out { to { opacity: 0; filter: blur(10px); transform: scale(.94); } }
+@keyframes vt-strip-in { from { opacity: 0; filter: blur(12px); transform: scale(1.05); } }
 /* Beside the floating theme switch where the page has one, alone where it
    does not. */
 .circuit-toggle[data-pair="theme"] { left: calc(1.5rem + 46px); }

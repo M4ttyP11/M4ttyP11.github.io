@@ -2103,3 +2103,116 @@ read oddly. Meta descriptions left as they were. Not committed.
 
 `a1fc5ba`, pushed to `origin/M4ttyP11/copy-and-polish` and fast forwarded onto
 `origin/main`. Local `main` in the parent checkout needs a pull.
+
+## 2026-09-13, full site review, no edits
+
+Matty asked for a broad polish pass, code and visual. Reviewed every file and
+screenshotted the home page (both themes) and the PIV page in the Orca browser
+at 1929px. Nothing changed. Findings handed back, highest value first:
+
+- `.reveal` is `opacity: 0` with no JS guard, so no-JS visitors and some
+  preview renderers see blank sections.
+- Circuit strip is masked top and bottom only, so the road is sliced off
+  hard at its left and right edges.
+- No `og:image`, so LinkedIn shares have no preview.
+- Major project cards leave the right 40% empty; the three existing images
+  (`gdp-model`, `piv-velocity-field`, `correlation-plot`) could go there.
+- "1st, on track" is stated four times on the home page.
+- README is stale (says no JS, lists `--navy` tokens and a report PDF that
+  are not in the repo, marks the CV as missing).
+- Portrait source is 482x649, soft on high-DPI screens.
+- Mobile layout not checked: `set viewport` did not change `innerWidth`.
+
+Open: all of the above, pending Matty choosing what to act on.
+
+## 2026-12-07, GDP page rebuilt from the website pack
+
+Source: `Pandoras Box/03 Projects/Group Design Project/12 Website Pack (GDP)`
+(brief dated 4 Dec 2026, three CSVs, images exported to `assets/images/gdp-*`
+by a parallel image task).
+
+- `projects/motogp-cornering-aerodynamics.html` rewritten: December status
+  abstract, new hero stats (461 runs, 1 % lift, 25x day-to-day vs back to
+  back), role list plus credited team list, static load campaign as the
+  centrepiece, CAD carousel, test 1, compact timeline with "Next" items,
+  lessons. Resolving centre marked provisional. Industry contact unnamed.
+- Interactive lift error vs pitch moment scatter: data inlined as JSON in the
+  figure, drawn by a new block at the end of the first IIFE in `site.js`
+  (redraws at its real width, tooltips on hover and focus, OLS fit computed
+  from the data, -0.0500). Static `gdp-lift-pitch.webp` is the no-JS fallback.
+- `style.css`: `.role-list`, `.timeline.is-compact`, `.data-table`,
+  `.compare` bars, `.chart-*`, `.figure.is-narrow`, `p.note`.
+- Fact fixes: 1:2.1 scale (not 50 %), lean to 60°, no rolling road, in
+  `index.html`, `projects/index.html`, the page meta and `assets/images/README.md`.
+- Checked in headless Edge via Playwright, light, dark and 390px: no console
+  errors, no horizontal scroll. Not committed.
+
+Open: Matty to approve every word. Team sign-off needed before publishing the
+team's images and data (brief rule 3). `gdp-tunnel-test1.webp` has rounded
+corners baked in and is only 708px wide. Home page card still uses the old
+`gdp-model.webp` thumbnail.
+
+## 2026-12-07, GDP page: names out, body clear of the 3D strip, image boxes
+
+- Matty asked for no teammate names on the GDP page. Names replaced with roles
+  ("our CAD lead", "a teammate"); the team list now reads by area (CAD, vehicle
+  dynamics, CFD, integration, aerodynamics). Supervisors still named.
+- The 3D circuit strip overlapped the article: `.proj-body` was missing from the
+  `html[data-circuit="3d"]` padding list in `style.css`, so the body centred on
+  the full window. Added it; the narrow tunnel figure now sits on the text column.
+- Tunnel photo and the lift/pitch fallback were exported flattened onto white,
+  which showed as white corners. Re-exported with alpha. The rig photo pair lost
+  its framed letterbox (`.figure-grid.is-photos`, columns 9fr 16fr so both shots
+  are the same height).
+- Open: CAD renders in the carousel keep their own light backgrounds. Orca
+  browser use is now off in Orca settings, so screenshots were headless Edge.
+
+## 2026-12-07, GDP work moved off main onto this branch
+
+Matty set a hub-and-branches workflow (see `C:\Users\Matty\orca\CLAUDE.md`):
+main checkout is the hub only, work happens on Orca worktree branches. The
+uncommitted GDP page work above was moved here from `main` unchanged. Preview
+now served from this worktree on 8765 by `C:\Users\Matty\orca\tools\serve-nostore.py`.
+Open: Matty's review, team sign-off, then commit and fast-forward main.
+
+## 2026-12-07, out lap generator rebuilt from section types
+
+Matty found the GDP page's generated track (8 headings) a row of sharp kinks.
+`site.js`, "out laps": `vertices`/`roundedPath` replaced by a section-based
+builder (`CORNERS`, `LINKS`, `pickKinds`, `linkAfter`, `layout`, `trace`,
+`generate`). Each heading gets one marked section (medium, fast, double apex,
+esses, chicane, hairpin) with radius and angle drawn per kind, min R12; road
+between is a straight or a long sweep. Rules: no kind twice running, no kind
+over ~30 % of corners, no two busy kinds (hairpin, chicane, esses) back to
+back, busy kinds lead onto a straight, one hairpin (two, four corners apart,
+from six headings), one long straight from four headings. Heading steered
+toward an axis that curls 90 to 200° over the lap; laps redrawn (same seeded
+stream) until no two stretches of road are under 18 apart, ends included.
+Total length still (2n+2) x LEG. Checked 400 seeds x 2 to 10 headings: no
+fails. All project pages checked in 2D and 3D in headless Edge over CDP, no JS
+errors; home circuit unchanged. Not committed.
+
+## 2026-12-07, interaction polish pass: lightbox, carousels, chart, nav, 2D/3D switch
+
+Matty clicked the Gantt on the GDP page and was stranded on the bare image file.
+- New site-wide lightbox in `site.js` (end of the first IIFE), replacing the
+  cert-only `<dialog>` (removed from `index.html`). Opens every `.prose figure`
+  image, carousel slides (click, Enter on the frame, or the new expand button)
+  and `a[data-lightbox]` links (Gantt, certificate). Closes by button, Escape,
+  click off the image, swipe down, and Back (pushState on open). Scroll locked,
+  focus trapped and returned, image flies out from and back to its drawn rect.
+  Sets (carousel, photo pair) step by arrows, keys, swipe; carousel lands on the
+  slide reached. Images with more detail than the fit (Gantt on a phone, the
+  certificate) zoom on click and pan.
+- Carousel click-after-drag guard never fired (checked `.is-dragging` after it
+  was removed); now a flag. Dot hit areas enlarged.
+- Chart tips: tap to pin, tap off or Escape to dismiss, wider hit rings, glide
+  between points, flip below near the top. Caption now says "Hover, tap or tab".
+- Nav: outside tap closes the menu, burger/cross rotate past each other, rows
+  stagger in. Skip link slides down. Copy button has an execCommand fallback.
+- 2D/3D switch: view transition handover (old strip blurs and shrinks, new one
+  sharpens in, box morphs), label rolls, press state. Next chip and strip label
+  fade in when they change.
+- Tested in headless Edge over CDP, 1600 and 390, light, dark, reduced motion,
+  every page: no JS errors (only the known placeholder 404s). Not committed.
+Open: Matty to try the swipe and zoom feel on a real phone.
