@@ -2245,3 +2245,12 @@ Open: Matty to judge whether the replay button earns its place.
 Matty approved the animated chart hint and the replay badge. Committed on
 `M4ttyP11/chart-hint`, which sits on top of the GDP branch commit `c23619f`,
 so this branch now carries all of it. Not merged to main.
+
+## 2026-12-07, GDP link-preview card rebuilt, merged and published
+
+The card still said "45–60° of lean, on a 50%-scale wind tunnel model". Rebuilt
+it in the same layout (HTML rendered by headless Edge, source in the session
+scratchpad `og/gdp.html`) with "Group design project on a 1:2.1 scale wind
+tunnel model that leans to 60°". Saved under a new name, `og-gdp-dec-2026.jpg`,
+so LinkedIn and others fetch it fresh instead of serving the cached old card.
+Matty approved publishing: branch fast-forwarded onto main and pushed.
