@@ -2216,3 +2216,32 @@ Matty clicked the Gantt on the GDP page and was stranded on the bare image file.
 - Tested in headless Edge over CDP, 1600 and 390, light, dark, reduced motion,
   every page: no JS errors (only the known placeholder 404s). Not committed.
 Open: Matty to try the swipe and zoom feel on a real phone.
+
+## 2026-12-07, chart hint replaces the "Hover, tap or tab" caption text
+
+GDP page scatter chart. Caption now ends at "across Sets 2 to 5."; the
+instruction lives in a JS-added `.sr-only` span (new utility, shares the
+`.copy-status` rule) so screen readers keep it and no-JS readers of the
+static image are not told to hover it.
+- `site.js`, `chartHint()` after `initLiftPitch`: first time the plot is 70 %
+  in view, a pointer (arrow on fine pointers, fingertip on `pointer: coarse`)
+  glides onto a point, presses with a ripple, opens the real tip via
+  `showTip`, moves to a second point, repeats, fades (about 5 s). Arrow drops
+  its tip between points like a hover; finger keeps it and the tip glides,
+  like a tap pin. Cancelled for good by a real mouse move or press in the
+  plot, hovering, tapping or focusing a point, a key, or the plot scrolling
+  out. Capture-phase listeners, so the hint's tip is put away before the
+  visitor's opens. Moves at an unchanged screen position (page scrolled under
+  a still mouse) do not cancel it.
+- Afterwards a small cursor-on-dot button sits in the plot's empty top right
+  and replays it; out of the tab order and aria-hidden. Reduced motion: no
+  glide, pointer rests on one point with its tip for 2.6 s, then the button.
+- Checked in headless Edge, 1600 and 390, light and dark, reduced motion:
+  all cancel paths, replay, no console errors. Not committed.
+Open: Matty to judge whether the replay button earns its place.
+
+## 2026-12-07, chart hint committed
+
+Matty approved the animated chart hint and the replay badge. Committed on
+`M4ttyP11/chart-hint`, which sits on top of the GDP branch commit `c23619f`,
+so this branch now carries all of it. Not merged to main.

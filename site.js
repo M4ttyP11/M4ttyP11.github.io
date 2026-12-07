@@ -706,6 +706,8 @@
 
       plot.appendChild(tip);
       if (pinned) pin(null);
+      // The points the hint was pointing at have just been replaced.
+      if (hint) hint.stop();
     }
 
     /* One tip, moved between points. Hover and focus show it, and it glides
@@ -768,9 +770,232 @@
       if (pinned && !plot.contains(e.target)) pin(null);
     });
 
+    // Said for a screen reader only. On screen the hint below shows it, and
+    // a visitor without JS has the static image, which does none of this.
+    var cap = fig.querySelector('figcaption');
+    if (cap) {
+      var sr = document.createElement('span');
+      sr.className = 'sr-only';
+      sr.textContent = ' Hover, tap or tab through the points for each case.';
+      cap.appendChild(sr);
+    }
+
+    var hint = null;
     draw();
+    hint = chartHint(plot, showTip, hideTip, pin);
     if ('ResizeObserver' in window) new ResizeObserver(draw).observe(plot);
     else window.addEventListener('resize', draw);
+  }
+
+  /* Chart hint. The caption used to say "Hover, tap or tab through the
+     points", which nobody reads. Instead, the first time the plot is well
+     into view, a pointer glides onto one point, presses it, and the real
+     tooltip opens through the chart's own showTip; then it moves to a second
+     point and does it again, and fades. An arrow on a mouse, a fingertip on
+     a touch screen. It never takes input (pointer-events: none) and it gives
+     way for good to the first real hover, press, focus or key in the plot,
+     or to the plot being scrolled away. A small cursor-on-dot button is left
+     in the empty top right corner, the one cue that stays once the hint has
+     gone, and a press on it plays the hint again. Keyboard users never meet
+     it: it is out of the tab order, and the caption still carries the words
+     for a screen reader. With reduced motion there is no glide, only the
+     pointer resting on one point with its tip open, briefly. */
+  var HINT_ARROW = {
+    svg: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' +
+      '<path class="chart-hint-solid" d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.95l-6.13 1.58a2 2 0 0 0-1.43 1.43l-1.58 6.13a.5.5 0 0 1-.95.06z"/></svg>',
+    hot: [3.9, 3.9]
+  };
+  var HINT_FINGER = {
+    svg: '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">' +
+      '<path class="chart-hint-hand" d="M6 14V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15z"/>' +
+      '<path class="chart-hint-line" d="M10 9v3.5M14 10v2.5M18 11v2"/></svg>',
+    hot: [9.3, 2.3]
+  };
+
+  function chartHint(plot, showTip, hideTip, pin) {
+    var reduceQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var coarseQ = window.matchMedia('(pointer: coarse)');
+
+    var el = document.createElement('div');
+    el.className = 'chart-hint';
+    el.setAttribute('aria-hidden', 'true');
+
+    var replay = document.createElement('button');
+    replay.type = 'button';
+    replay.className = 'chart-hint-replay';
+    replay.tabIndex = -1;
+    replay.setAttribute('aria-hidden', 'true');
+    replay.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">' +
+      '<circle cx="8" cy="8" r="3.2" fill="currentColor"/>' +
+      '<path d="M11.2 11.6a.4.4 0 0 1 .5-.5l8.6 3.5a.4.4 0 0 1 0 .75l-3.2.85a1.5 1.5 0 0 0-1.05 1.05l-.85 3.2a.4.4 0 0 1-.75 0z" ' +
+      'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+
+    var timers = [], playing = false, done = false, auto = false, glyph = HINT_ARROW, ringed = null, pending = 0;
+
+    function mount() {
+      if (!el.isConnected) plot.appendChild(el);
+      if (!replay.isConnected) plot.appendChild(replay);
+    }
+    function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+    function clear() { timers.forEach(clearTimeout); timers = []; }
+
+    // A point's centre in the plot's own coordinates, read off the drawn
+    // dot so it holds whatever width the chart was drawn at.
+    function centre(g) {
+      var d = g.querySelector('circle:not(.chart-hit)').getBoundingClientRect();
+      var p = plot.getBoundingClientRect();
+      return { x: d.left + d.width / 2 - p.left, y: d.top + d.height / 2 - p.top };
+    }
+    // Two well spaced points, one left of centre and one right, both low
+    // enough that the tip opens above them and clear of the pointer.
+    function pick() {
+      var w = plot.clientWidth, h = plot.clientHeight;
+      var pts = Array.prototype.map.call(plot.querySelectorAll('.chart-pt'), function (g) {
+        return { g: g, c: centre(g) };
+      }).filter(function (p) { return p.c.y > 140; });
+      function near(tx, ty, not) {
+        var best = null, bd = Infinity;
+        pts.forEach(function (p) {
+          if (p === not) return;
+          var d = Math.pow(p.c.x - tx, 2) + Math.pow(p.c.y - ty, 2);
+          if (d < bd) { bd = d; best = p; }
+        });
+        return best;
+      }
+      var a = near(w * .28, h * .5);
+      var b = a && near(w * .72, h * .72, a);
+      return b ? [a.g, b.g] : null;
+    }
+
+    function moveTo(g, dx, dy, glide) {
+      var c = centre(g);
+      var x = Math.max(4, Math.min(plot.clientWidth - 30, c.x + (dx || 0)));
+      var y = Math.max(4, Math.min(plot.clientHeight - 30, c.y + (dy || 0)));
+      el.classList.toggle('is-gliding', !!glide);
+      el.style.transform = 'translate(' + (x - glyph.hot[0]) + 'px,' + (y - glyph.hot[1]) + 'px)';
+    }
+    function ring(g) {
+      if (ringed) ringed.classList.remove('is-hinted');
+      ringed = g;
+      if (g) g.classList.add('is-hinted');
+    }
+    function press(g) {
+      var c = centre(g);
+      var r = document.createElement('span');
+      r.className = 'chart-hint-ripple';
+      r.style.left = c.x + 'px';
+      r.style.top = c.y + 'px';
+      plot.appendChild(r);
+      var svg = el.querySelector('svg');
+      if (svg.animate) {
+        svg.animate([{ transform: 'scale(1)' }, { transform: 'scale(.82)', offset: .35 }, { transform: 'scale(1)' }],
+          { duration: 380, easing: 'cubic-bezier(.4, 0, .2, 1)' });
+        r.animate([{ transform: 'translate(-50%, -50%) scale(.3)', opacity: .9 },
+          { transform: 'translate(-50%, -50%) scale(1.6)', opacity: 0 }],
+          { duration: 700, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'forwards' });
+      }
+      setTimeout(function () { r.remove(); }, 720);
+      ring(g);
+      showTip(g);
+    }
+
+    function play(first) {
+      auto = !!first;
+      mount();
+      clear();
+      pin(null);
+      var pair = pick();
+      if (!pair) return finish();
+      playing = true;
+      replay.classList.remove('is-on');
+      glyph = coarseQ.matches ? HINT_FINGER : HINT_ARROW;
+      el.innerHTML = glyph.svg;
+      el.classList.toggle('is-finger', glyph === HINT_FINGER);
+
+      if (reduceQ.matches) {
+        moveTo(pair[0]);
+        el.classList.add('is-on');
+        ring(pair[0]);
+        showTip(pair[0]);
+        at(2600, finish);
+        return;
+      }
+      // Comes in from below and to the right of the first point, eases
+      // onto it, presses, and moves on. A mouse pointer leaves its tip
+      // behind as it goes, the way a hover does; a finger's tip stays
+      // pinned until the next tap, then glides across, the way a tap does.
+      moveTo(pair[0], 64, 52, false);
+      void el.offsetWidth;
+      el.classList.add('is-on');
+      at(260, function () { moveTo(pair[0], 0, 0, true); });
+      at(1200, function () { press(pair[0]); });
+      at(2700, function () {
+        if (glyph === HINT_ARROW) { ring(null); hideTip(); }
+        moveTo(pair[1], 0, 0, true);
+      });
+      at(3640, function () { press(pair[1]); });
+      at(5200, finish);
+    }
+
+    function finish() {
+      clear();
+      if (playing) { ring(null); hideTip(); }
+      playing = false;
+      done = true;
+      el.classList.remove('is-on', 'is-gliding');
+      mount();
+      replay.classList.add('is-on');
+    }
+
+    // forGood: a real visitor did something, so the hint never comes back
+    // on its own. Called from draw() without it after a redraw.
+    function stop(forGood) {
+      if (forGood) done = true;
+      clearTimeout(pending); pending = 0;
+      if (playing || (forGood && !done)) finish();
+      else mount();
+    }
+
+    // Capture phase, so the hint has put its tip away before the chart's
+    // own handlers open the visitor's.
+    function real(e) {
+      if (replay.contains(e.target)) return;
+      if (e.type === 'pointerover' && !e.target.closest('.chart-pt')) return;
+      if (e.type === 'pointerdown' && e.pointerType === 'touch') return;
+      stop(true);
+    }
+    ['pointerdown', 'pointerover', 'click', 'focusin', 'keydown'].forEach(function (t) {
+      plot.addEventListener(t, real, true);
+    });
+    // A mouse that actually moved over the plot. The page scrolling under a
+    // still mouse fires moves too, at the same screen position, so those
+    // are let through. A replay asked for by the button is not stopped by
+    // the mouse simply leaving the button, only by a point or a press.
+    var lx = null, ly = null;
+    document.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      var moved = lx === null || e.clientX !== lx || e.clientY !== ly;
+      lx = e.clientX; ly = e.clientY;
+      if (moved && (auto || !playing) && plot.contains(e.target) && !replay.contains(e.target)) stop(true);
+    }, { passive: true });
+
+    replay.addEventListener('click', function () { play(); });
+
+    mount();
+    if (!('IntersectionObserver' in window)) { finish(); return { stop: stop }; }
+    var io = new IntersectionObserver(function (entries) {
+      var en = entries[entries.length - 1];
+      var seen = en.intersectionRatio >= .7 || en.intersectionRect.height >= window.innerHeight * .6;
+      if (playing && en.intersectionRatio < .25) stop(true);
+      if (done) { io.disconnect(); if (!playing) finish(); return; }
+      if (seen && !pending && !playing) {
+        pending = setTimeout(function () { pending = 0; if (!done) play(true); }, 450);
+      } else if (!seen && pending) {
+        clearTimeout(pending); pending = 0;
+      }
+    }, { threshold: [0, .25, .7, 1] });
+    io.observe(plot);
+    return { stop: stop };
   }
 
   document.querySelectorAll('[data-chart="lift-pitch"]').forEach(initLiftPitch);

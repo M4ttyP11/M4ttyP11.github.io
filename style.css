@@ -691,7 +691,8 @@ figcaption {
    not an arrow, so it swells like a leading icon instead. */
 .btn.copy-email:hover .ico-copy { transform: scale(1.08); }
 .btn.copy-email:not(.copied) .ico-done { transform: scale(.5); }
-.copy-status {
+.copy-status,
+.sr-only {
   position: absolute; width: 1px; height: 1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
@@ -1702,7 +1703,8 @@ html.theme-anim .theme-toggle .moon {
    it stays invisible whichever group the point is in. */
 .chart-pt circle.chart-hit { fill: transparent; stroke: none; }
 .chart-pt:hover circle:not(.chart-hit),
-.chart-pt:focus-visible circle:not(.chart-hit) { r: 8; stroke: hsl(var(--foreground)); }
+.chart-pt:focus-visible circle:not(.chart-hit),
+.chart-pt.is-hinted circle:not(.chart-hit) { r: 8; stroke: hsl(var(--foreground)); }
 
 .prose .chart-legend {
   display: flex; flex-wrap: wrap; gap: .4rem 1.1rem;
@@ -1746,6 +1748,72 @@ html.theme-anim .theme-toggle .moon {
 .chart-tip.is-below.is-on { transform: translate(-50%, 14px); }
 .chart-tip b { display: block; color: hsl(var(--foreground)); font-weight: 600; margin-bottom: .15rem; }
 .chart-tip span { font-family: var(--mono); }
+
+/* The pointer that shows what the chart does, in place of words saying so.
+   Driven from site.js, which sets its transform; the glide is only switched
+   on for the moves that should glide, so it can be set down anywhere first.
+   Above the tip, and it never takes the pointer. */
+.chart-hint {
+  position: absolute; left: 0; top: 0; z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .22s var(--ease-out);
+  will-change: transform;
+}
+.chart-hint.is-on { opacity: 1; }
+.chart-hint.is-gliding {
+  transition: opacity .22s var(--ease-out), transform .9s cubic-bezier(.45, 0, .2, 1);
+}
+.chart-hint svg {
+  display: block; overflow: visible;
+  transform-origin: 18% 18%;
+  filter: drop-shadow(0 1px 2px hsl(240 6% 10% / .28));
+}
+.chart-hint.is-finger svg { transform-origin: 33% 8%; }
+.chart-hint-solid {
+  fill: hsl(var(--foreground));
+  stroke: hsl(var(--background)); stroke-width: 1.5; stroke-linejoin: round;
+}
+.chart-hint-hand {
+  fill: hsl(var(--background));
+  stroke: hsl(var(--foreground)); stroke-width: 1.6; stroke-linejoin: round;
+}
+.chart-hint-line { fill: none; stroke: hsl(var(--foreground)); stroke-width: 1.6; stroke-linecap: round; }
+/* The press, a soft ring spreading from the point. */
+.chart-hint-ripple {
+  position: absolute; z-index: 1;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid hsl(var(--foreground) / .35);
+  background: hsl(var(--foreground) / .06);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(.3);
+  opacity: 0;
+}
+/* Left behind once the hint has played, in the plot's empty top right, and
+   plays it again. Quieter than the carousel's expand button it is styled
+   after, since the chart works without it. */
+.chart-hint-replay {
+  position: absolute; top: .6rem; right: .6rem; z-index: 2;
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  padding: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-sm);
+  background: hsl(var(--background) / .72);
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  opacity: 0; visibility: hidden; scale: .9;
+  transition: opacity .3s var(--ease-out), scale .35s var(--ease-spring), visibility 0s .3s,
+              color .2s var(--ease-out), border-color .2s var(--ease-out);
+}
+.chart-hint-replay.is-on {
+  opacity: .8; visibility: visible; scale: 1;
+  transition: opacity .3s var(--ease-out), scale .35s var(--ease-spring), visibility 0s,
+              color .2s var(--ease-out), border-color .2s var(--ease-out);
+}
+.chart-hint-replay:hover { opacity: 1; color: hsl(var(--foreground)); border-color: hsl(var(--ring)); }
+.chart-hint-replay:active { scale: .92; transition-duration: .09s; }
 
 /* --- tools band ---------------------------------------------------------
    One row of method and tool tags under the hero. The facts grid that sat
